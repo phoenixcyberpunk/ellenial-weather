@@ -79,6 +79,10 @@ module.exports = async (req, res) => {
     return res.end(JSON.stringify({ error: "No forecasts could be reached", sources: status }));
   }
 
+  // One line per forecast that dropped out, so a thin answer shows up in Vercel's logs. No place is logged.
+  const dropped = status.filter((s) => !s.ok && s.error !== COPY);
+  for (const s of dropped) console.warn(`[source] ${s.id} dropped: ${s.error}`);
+
   const tz = timezone || FALLBACK_TZ;
   const now = Date.now();
   const hours = combine(sources, lat, lon);
@@ -98,8 +102,8 @@ module.exports = async (req, res) => {
     tookMs: Date.now() - started // how long the sources took, for keeping an eye on speed
   };
 
-  // Missing station data shouldn't stick around for half an hour: try again sooner.
-  res.setHeader("Cache-Control", observedSlow
+  // A missing forecast or missing station data shouldn't stick around for half an hour: try again sooner.
+  res.setHeader("Cache-Control", observedSlow || dropped.length
     ? "public, s-maxage=300, stale-while-revalidate=600"
     : "public, s-maxage=1800, stale-while-revalidate=3600");
   res.end(JSON.stringify(body));

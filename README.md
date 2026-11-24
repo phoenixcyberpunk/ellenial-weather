@@ -28,7 +28,7 @@ A static page (`index.html`, `styles.css`, `app.js`), no build step. Small serve
 - `/api/forecast` — combined forecast per hour (today and the next two days) and per day (Monday this week to Sunday the week after), cached 30 min
 - `/api/history` — a usual day for every date of the year, frost odds, sunny days, UV and then-vs-now, cached 30 days per 0.1° place
 
-Each source is its own small module in `lib/sources/`, so a broken source drops out instead of breaking the page. Six forecasts today: SMHI, MET Norway, ECMWF, DWD ICON, DMI and NOAA GFS (Open-Meteo's MET Norway copy and second ECMWF are left out so no model counts twice).
+Each source is its own small module in `lib/sources/`, so a broken source drops out instead of breaking the page. A source that answers "busy" (HTTP 502/503/504) gets one more try after a second; if a forecast is still missing, the answer is cached for 5 minutes instead of 30, and the function logs which source dropped. Six forecasts today: SMHI, MET Norway, ECMWF, DWD ICON, DMI and NOAA GFS (Open-Meteo's MET Norway copy and second ECMWF are left out so no model counts twice).
 
 How sure: 3 dots when the forecasts are within 2° of each other and at least 80% agree on rain or no rain; 2 dots within 4° and 60%; otherwise 1. Never more than 2 dots with fewer than 3 forecasts.
 
