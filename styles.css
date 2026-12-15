@@ -197,6 +197,8 @@ a:hover { text-decoration-thickness: 2px; }
   .forecast-stack > .normals .label { font-size: 11px; }
   .forecast-stack > .normals .link-button { font-size: 12px; min-height: 32px; }
   #weeks { display: contents !important; }
+  /* The three weeks always the same height, even when only This week has the note under it. */
+  #weeks > .week-card { align-self: stretch; }
   .forecast-stack > *, .usually-stack > * { min-width: 0; }
   /* What usually happens: cards side by side, the climate comparison across the bottom. */
   .usually-stack { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -234,10 +236,23 @@ a:hover { text-decoration-thickness: 2px; }
 /* Week tables */
 .week-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
 .week-dates { font-size: 13px; color: var(--muted); }
-.week { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+/* Separate borders so the rounded box can start at Monday, with the row icons outside it. */
+.week { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .week th, .week td { border-left: 1px solid var(--line); border-top: 1px solid var(--line); text-align: center; padding: 8px 0; font-size: 14px; color: var(--ink); }
-.week thead th { border-top: 0; background: var(--soft); padding: 0; }
-.week th:first-child, .week td:first-child { border-left: 0; }
+.week tr > :last-child { border-right: 1px solid var(--line); }
+.week tbody tr:last-child > td { border-bottom: 1px solid var(--line); }
+.week thead th { background: var(--soft); padding: 0; }
+.week thead th:nth-child(2) { border-top-left-radius: 12px; }
+.week thead th:last-child { border-top-right-radius: 12px; }
+.week tbody tr:last-child > td:nth-child(2) { border-bottom-left-radius: 12px; }
+.week tbody tr:last-child > td:last-child { border-bottom-right-radius: 12px; }
+.week .row-icon { width: 26px; border: 0; background: transparent; padding: 0; position: relative; }
+.row-name { display: flex; align-items: center; justify-content: center; width: 26px; min-height: 36px; padding: 0; border: 0; background: none; cursor: pointer; }
+.row-name img { width: 20px; height: 20px; object-fit: contain; }
+.row-word { display: block; font-size: 10px; line-height: 1.1; font-weight: 600; color: var(--muted); }
+.row-tip { position: absolute; left: 4px; top: calc(100% - 4px); z-index: 20; white-space: nowrap; background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 500; box-shadow: 0 6px 16px rgba(0, 0, 0, .25); }
+.uvn { display: inline-block; min-width: 24px; line-height: 20px; border-radius: 12px; border: 1.5px solid transparent; }
+.uvn.uv-hi { border-color: var(--accent); font-weight: 700; }
 .day-btn {
   width: 100%; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   border: 0; background: transparent; color: inherit; font: inherit; padding: 2px 0; cursor: pointer;
@@ -389,10 +404,19 @@ table.change td:last-child { font-weight: 700; }
 .ell-foot { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 28px; padding: 20px 16px 24px; border-top: 1px solid var(--line, rgba(127,127,127,.25)); text-align: center; font-family: 'DM Sans', system-ui, sans-serif; font-size: 13px; line-height: 18px; color: var(--muted); }
 .ell-foot p { margin: 0; }
 .ell-foot a { color: var(--accent); }
-.ell-notes { display: flex; flex-direction: column; gap: 4px; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 400; line-height: 19px; max-width: 520px; }
+.ell-notes { display: flex; flex-direction: column; gap: 4px; line-height: 19px; max-width: 620px; }
 .ell-shared { display: flex; flex-direction: column; gap: 6px; }
 .ell-controls { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
 .ell-foot .credits { font-size: inherit; line-height: inherit; padding: 0; color: inherit; }
 
 /* Two-row header (8–15 Dec 2026): rows from ellenial-settings.css. */
 .top.app-head { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; }
+.week td.picked .uvn.uv-hi { border-color: var(--on-peri); }
+
+/* Weather's footer (Ellen, 15 Dec 2026): left-aligned, data and about side by side on a computer. */
+.ell-foot { align-items: stretch; text-align: left; }
+.ell-foot .ell-notes { max-width: none; }
+.foot-h { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px !important; }
+@media (min-width: 900px) {
+  .ell-foot { display: grid; grid-template-columns: 1.2fr 1fr; column-gap: 40px; align-items: start; }
+}

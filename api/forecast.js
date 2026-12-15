@@ -29,6 +29,12 @@ function hoursForPage(hours, tz, now) {
     .map(({ tempBySource, ...rest }) => rest);
 }
 
+// Highest UV per day from Open-Meteo, on today and the days ahead only: the station doesn't
+// measure UV, so a past day would otherwise mix a model value into measured numbers.
+function withUv(days, uv) {
+  return days.map((d) => (d.past || d.empty ? { ...d, uv: null } : { ...d, uv: uv && uv[d.date] !== undefined ? uv[d.date] : null }));
+}
+
 module.exports = async (req, res) => {
   const started = Date.now();
   // Only rounded (0.1°) addresses reach the sources; see lib/coords.js.
@@ -98,7 +104,7 @@ module.exports = async (req, res) => {
     observedSlow,
     observedError: obsRes.status === "rejected" ? reason(obsRes) : undefined,
     hours: hoursForPage(hours, tz, now),
-    days: buildDays(hours, observed, tz, now),
+    days: withUv(buildDays(hours, observed, tz, now), omRes.status === "fulfilled" ? omRes.value.uv : null),
     tookMs: Date.now() - started // how long the sources took, for keeping an eye on speed
   };
 

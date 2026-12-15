@@ -297,7 +297,7 @@
       var open = selected[w] || null;
       var start = parseDate(week[0].date), end = parseDate(week[6].date);
 
-      var card = el("article", "card tight");
+      var card = el("article", "card tight week-card");
       var head = el("div", "week-head");
       head.appendChild(el("h2", "title", title));
       head.appendChild(el("span", "week-dates", "v" + isoWeek(start) + " · " + start.getUTCDate() + " " + MONTHS[start.getUTCMonth()] +
@@ -331,6 +331,9 @@
         }
       }
 
+      // Top-left corner above the row icons: empty and see-through, so the header band starts at Monday.
+      var corner = el("th", "row-icon"); corner.setAttribute("aria-hidden", "true");
+      hr.appendChild(corner);
       week.forEach(function (d, i) {
         var th = el("th"); th.scope = "col";
         var dd = parseDate(d.date);
@@ -357,8 +360,28 @@
       var tbody = el("tbody");
       // No visible row labels (the legend under the table explains them);
       // each cell tells screen readers what it holds instead.
-      function row(label, fn, spoken) {
+      // Each row starts with one of Ellen's drawings (or a word); tapping it shows the row's name.
+      // Screen readers already get the name from every cell, so the icon is hidden from them.
+      function row(label, fn, spoken, icon, name) {
         var tr = el("tr");
+        var lab = el("th", "row-icon");
+        lab.setAttribute("aria-hidden", "true");
+        if (icon) {
+          var b = el("button", "row-name"); b.type = "button"; b.tabIndex = -1; b.title = name;
+          var im = el("img"); im.src = "icons/w/" + icon + ".png"; im.alt = ""; im.decoding = "async";
+          b.appendChild(im);
+          var tip = el("span", "row-tip", name); tip.hidden = true;
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var show = tip.hidden;
+            document.querySelectorAll(".row-tip").forEach(function (t) { t.hidden = true; });
+            tip.hidden = !show;
+          });
+          lab.appendChild(b); lab.appendChild(tip);
+        } else if (name) {
+          lab.appendChild(el("span", "row-word", name));
+        }
+        tr.appendChild(lab);
         week.forEach(function (d, i) {
           var cls = classes[i] + (open === d.date ? " picked" : "");
           var td = d.empty ? cell("–", cls) : cell(fn(d), cls);
@@ -375,54 +398,47 @@
         tbody.appendChild(tr);
       }
       row("Weather", function (d) { return weatherIcon(d.word, true, d.wind, "week-icon", d.fog); },
-        function (d) { return spokenWeather(d.word, d.wind, d.fog); });
+        function (d) { return spokenWeather(d.word, d.wind, d.fog); }, null, null);
       row("Temperature", function (d) {
         var f = document.createDocumentFragment();
         f.appendChild(el("span", "week-hi", Math.round(d.hi) + "°"));
         f.appendChild(el("span", "week-lo", Math.round(d.lo) + "°"));
         return f;
-      }, function (d) { return "high " + Math.round(d.hi) + ", low " + Math.round(d.lo) + " degrees"; });
+      }, function (d) { return "high " + Math.round(d.hi) + ", low " + Math.round(d.lo) + " degrees"; },
+        "change", "Warmest (top) and coldest (bottom), °C");
       row("Rain", function (d) {
         if (d.mm === null || d.mm === undefined) return "–";
         var s = el("span", d.mm >= 1 ? "wet" : "", String(d.mm >= 0.1 ? (d.mm >= 10 ? Math.round(d.mm) : d.mm) : 0));
         return s;
-      }, function (d) { return d.mm === null || d.mm === undefined ? "unknown" : (d.mm >= 0.1 ? d.mm : 0) + " millimetres"; });
+      }, function (d) { return d.mm === null || d.mm === undefined ? "unknown" : (d.mm >= 0.1 ? d.mm : 0) + " millimetres"; },
+        "rain", "Rain, mm (bold from 1 mm)");
       row("Wind", function (d) { return d.wind === null ? "–" : String(d.wind); },
-        function (d) { return d.wind === null ? "unknown" : d.wind + " metres per second"; });
+        function (d) { return d.wind === null ? "unknown" : d.wind + " metres per second"; }, "wind", "Wind, m/s");
+      // Highest UV of the day. Ringed from 3, the level where sun care starts (same as the UV card on
+      // "What usually happens"). Past days have none: the station doesn't measure UV.
+      row("UV", function (d) {
+        if (d.uv === null || d.uv === undefined) return "–";
+        return el("span", "uvn" + (d.uv >= 3 ? " uv-hi" : ""), String(Math.round(d.uv)));
+      }, function (d) {
+        return d.uv === null || d.uv === undefined ? "unknown" : Math.round(d.uv) + (d.uv >= 3 ? ", time for sun care" : "");
+      }, "uv", "Highest UV (ringed from 3)");
       row("How sure", function (d) {
         // Past days get a ✓ (measured), so "past" never rests on the grey alone; the note names the station.
-        if (d.sure === null || d.sure === undefined) return d.past ? el("span", "measured", "✓") : "";
+        // A day that's over has nothing to be unsure about: "–", and the note under the card says it was measured.
+        if (d.sure === null || d.sure === undefined) return d.past ? "–" : "";
         var s = el("span", "sure");
         s.setAttribute("aria-label", ["", "less sure", "fairly sure", "sure"][d.sure]);
         s.appendChild(el("span", "sure-on", "●".repeat(d.sure)));
         s.appendChild(el("span", "sure-off", "○".repeat(3 - d.sure))); // hollow, not just paler
         return s;
-      }, function (d) { return d.sure ? ["", "less sure", "fairly sure", "sure"][d.sure] : "measured"; });
+      }, function (d) { return d.sure ? ["", "less sure", "fairly sure", "sure"][d.sure] : "measured"; }, null, "how sure");
       table.appendChild(tbody);
       card.appendChild(table);
 
-      var legend = el("p", "week-legend");
-      legend.setAttribute("aria-hidden", "true"); // the cells already say this to screen readers
-      legend.appendChild(document.createTextNode("High/low °C · rain mm · wind m/s · "));
-      var dots = el("span", "sure-on", "●●●"); legend.appendChild(dots);
-      legend.appendChild(document.createTextNode(" how sure"));
-      if (week.some(function (d) { return d.past && !d.empty && (d.sure === null || d.sure === undefined); })) {
-        legend.appendChild(document.createTextNode(" · "));
-        legend.appendChild(el("span", "measured", "✓"));
-        legend.appendChild(document.createTextNode(" measured"));
-      }
-      card.appendChild(legend);
 
       card.appendChild(slot);
       setOpen(open, null); // restore an open day after new data arrives, without scrolling
 
-      if (w === 0 && week.some(function (d) { return d.past && !d.empty; })) {
-        card.appendChild(el("p", "week-note", observedAt
-          ? "Past days: measured at SMHI " + observedAt.name + "."
-          : observedSlow
-            ? "Past days: SMHI's station data was slow to answer, so these come from the forecasts' own records for now."
-            : "Past days: from the forecasts' own records, no weather station nearby."));
-      }
       weeksEl.appendChild(card);
     });
   }
@@ -596,9 +612,6 @@
     observedSlow = !!data.observedSlow;
     placeHour = function () { return clock(Date.now()).hour; };
     if (data.days && data.days.length === 21) renderWeeks(data.days, data.observedAt);
-
-    var okCount = data.sources.filter(function (s) { return s.ok; }).length;
-    document.getElementById("source-count").textContent = "Combined from " + okCount + (okCount === 1 ? " forecast. " : " forecasts. ");
   }
 
   // When something can't be reached: Ellen's puzzled cloud instead of a bare line of text.
@@ -645,6 +658,11 @@
     rainToggle.disabled = true;
     renderWeeks(placeholderDays(), null);
     load();
+  });
+
+  // Close an open row name when tapping anywhere else.
+  document.addEventListener("click", function () {
+    document.querySelectorAll(".row-tip").forEach(function (t) { t.hidden = true; });
   });
 
   load();
