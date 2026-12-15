@@ -42,15 +42,16 @@
     });
   });
 
-  // Auto / Light / Dark, the shared Ellenial switch (ellenial-theme.js), saved on this phone only.
-  var prefs = document.getElementById("prefs");
-  if (prefs && window.EllenialTheme) {
-    prefs.appendChild(window.EllenialTheme.control({
-      label: "Theme", separator: " · ", autoHint: "Follows your phone",
-      labels: { auto: "Auto", light: "Light", dark: "Dark" },
-    }));
-  } else if (prefs) {
-    prefs.hidden = true;
+  // The shared Ellenial ☰ (ellenial-settings.js, 8–15 Dec 2026): Settings with the theme. Weather is English
+  // only for now, so there's no language row yet.
+  var menuSlot = document.getElementById("menu-slot");
+  if (menuSlot && window.EllenialSettings) {
+    menuSlot.replaceWith(window.EllenialSettings.button({ label: "Settings", onclick: function () {
+      window.EllenialSettings.open({
+        title: "Settings", done: "Done", close: "Close", saved: "Saved on this phone only.", lang: null,
+        theme: { label: "Theme", hint: "Auto follows your phone.", labels: { auto: "Auto", light: "Light", dark: "Dark" } }
+      });
+    } }));
   }
 
   // The page always opens on today's forecast unless the link says otherwise.

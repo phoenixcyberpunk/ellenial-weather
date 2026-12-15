@@ -393,3 +393,6 @@ table.change td:last-child { font-weight: 700; }
 .ell-shared { display: flex; flex-direction: column; gap: 6px; }
 .ell-controls { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
 .ell-foot .credits { font-size: inherit; line-height: inherit; padding: 0; color: inherit; }
+
+/* Two-row header (8–15 Dec 2026): rows from ellenial-settings.css. */
+.top.app-head { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; }

@@ -15,6 +15,8 @@
 <link rel="icon" type="image/png" href="icons/weather.png">
 <link rel="apple-touch-icon" href="icons/weather.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="ellenial-settings.css">
+<script src="ellenial-settings.js" defer></script>
 <script src="place.js" defer></script>
 <script src="app.js" defer></script>
 <script src="usually.js" defer></script>
@@ -22,9 +24,11 @@
 <body>
 <main class="page">
 
-  <header class="top">
-    <h1 class="brand"><img class="brand-icon" src="icons/weather.png" alt="" width="48" height="48"><span class="brand-name"><span class="ellenial-eyebrow">Ellenial</span>Weather</span></h1>
-    <button type="button" class="place" disabled aria-label="Place: Gothenburg">Gothenburg ▾</button>
+  <!-- Two rows, the same in every Ellenial app (Ellen, 8–15 Dec 2026): name on top with a thin line
+       under it; then ☰ settings first and the place on the right. Weather has no "?" yet. -->
+  <header class="top app-head">
+    <div class="es-row1"><h1 class="brand"><img class="brand-icon" src="icons/weather.png" alt="" width="48" height="48"><span class="brand-name"><span class="ellenial-eyebrow">Ellenial</span>Weather</span></h1></div>
+    <div class="es-row2"><span id="menu-slot"></span><span class="es-push"></span><button type="button" class="place" disabled aria-label="Place: Gothenburg">Gothenburg ▾</button></div>
   </header>
 
   <div class="tabs" role="tablist" aria-label="View">
@@ -120,7 +124,6 @@
       <p>In this app: a simple visit counter</p>
       <p><a href="https://ellenial.app">An Ellenial tool</a> · <a href="https://github.com/phoenixcyberpunk/ellenial-weather">Source</a> · <a href="https://ellenial.app/thanks">Thanks</a> · <a href="https://ellenial.app/feedback?app=weather">Feedback</a></p>
     </div>
-    <p class="prefs ell-controls" id="prefs">Theme</p>
   </footer>
 
 </main>
