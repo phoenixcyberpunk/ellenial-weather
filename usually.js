@@ -282,7 +282,7 @@
       .catch(function () {
         if (mine !== loadSeq) return;
         // A place nobody has looked at yet can take a while the first time; try once more.
-        if (!retried) { retried = true; $("usually-loading").textContent = "Still going through the years…"; load(); return; }
+        if (!retried) { retried = true; loadingText($("usually-loading"), "Still going through the years…"); load(); return; }
         fail();
       });
   }
@@ -300,11 +300,26 @@
       .catch(function () { if (mine === uvSeq) renderUv({ uv: null }); });
   }
 
+  // Text in the loading box, with Ellen's sun peeking behind her cloud (put back after an error).
+  function loadingText(box, text) {
+    if (box.classList.contains("oops") || !box.querySelector(".load-text")) {
+      box.classList.remove("oops");
+      box.textContent = "";
+      var art = document.createElement("span"); art.className = "load-art"; art.setAttribute("aria-hidden", "true");
+      [["load-sun", "sun"], ["load-cloud", "cloudy"]].forEach(function (p) {
+        var im = document.createElement("img"); im.className = p[0]; im.src = "icons/w/" + p[1] + ".png"; im.alt = "";
+        art.appendChild(im);
+      });
+      var t = document.createElement("span"); t.className = "load-text";
+      box.appendChild(art); box.appendChild(t);
+    }
+    box.querySelector(".load-text").textContent = text;
+  }
+
   window.EllenialPlace.onChange(function () {
     retried = false;
     var loading = $("usually-loading");
-    loading.classList.remove("oops");
-    loading.textContent = "Going through 35 years of weather…";
+    loadingText(loading, "Going through 35 years of weather…");
     loading.hidden = false;
     ["u-frost", "u-sun-card", "u-change"].forEach(function (id) { clearAfter($(id), 1); });
     ["u-temp", "u-rain", "u-sun"].forEach(function (id) { $(id).textContent = "–"; });

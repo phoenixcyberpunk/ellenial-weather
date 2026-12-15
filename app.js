@@ -648,8 +648,17 @@
 
   window.EllenialPlace.onChange(function () {
     var loading = document.getElementById("loading");
-    loading.classList.remove("oops");
-    loading.textContent = "Fetching six forecasts…";
+    if (loading.classList.contains("oops") || !loading.querySelector(".load-text")) {
+      // After an error the box holds the puzzled cloud; put the sun and cloud back.
+      loading.classList.remove("oops");
+      loading.textContent = "";
+      var art = el("span", "load-art"); art.setAttribute("aria-hidden", "true");
+      var sun = el("img", "load-sun"); sun.src = "icons/w/sun.png"; sun.alt = "";
+      var cloud = el("img", "load-cloud"); cloud.src = "icons/w/cloudy.png"; cloud.alt = "";
+      art.appendChild(sun); art.appendChild(cloud);
+      loading.appendChild(art); loading.appendChild(el("span", "load-text"));
+    }
+    loading.querySelector(".load-text").textContent = "Fetching six forecasts…";
     loading.hidden = false;
     nowCard.temp.textContent = "–°";
     nowCard.line.textContent = "Fetching the forecasts…";
