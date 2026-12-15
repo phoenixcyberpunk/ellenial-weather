@@ -84,7 +84,8 @@ a:hover { text-decoration-thickness: 2px; }
 /* Place search: opens under the header */
 .place { cursor: pointer; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place[aria-expanded="true"] { background: var(--peri); color: var(--on-peri); border-color: var(--accent); }
-.place-panel { background: var(--card); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; margin-top: -6px; }
+.top .es-row2 { position: relative; }
+.place-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(400px, 100%); box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; max-height: min(70vh, 520px); overflow-y: auto; box-shadow: 0 12px 32px rgba(0, 0, 0, .28); }
 .place-input {
   font: inherit; font-size: 16px; /* 16px stops iPhone zooming in on focus */
   color: var(--ink); background: var(--ground); border: 1.5px solid var(--edge); border-radius: 14px;
@@ -161,7 +162,6 @@ a:hover { text-decoration-thickness: 2px; }
 @media (min-width: 900px) {
   .page { max-width: 1120px; padding: 28px 24px 40px; gap: 14px; }
   .tabs { max-width: 420px; }
-  .place-panel { align-self: flex-end; width: 400px; }
   /* Compact: a bit smaller than on a phone, since a computer is read from closer up. */
   .card { padding: 16px 16px; gap: 10px; border-radius: 20px; }
   .now-temp { font-size: 58px; }

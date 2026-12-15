@@ -174,7 +174,8 @@
     panel.appendChild(geoBtn);
     panel.appendChild(status);
     panel.appendChild(list);
-    document.querySelector(".top").insertAdjacentElement("afterend", panel);
+    // A small box that opens under the place button and floats over the page, so nothing below it moves (Ellen, 15 Dec 2026).
+    button.parentElement.appendChild(panel);
 
     button.addEventListener("click", function (e) { panel.hidden ? open(e.detail === 0) : close(true); });
     input.addEventListener("input", onInput);
