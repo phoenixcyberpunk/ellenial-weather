@@ -8,7 +8,10 @@
 
   var DEFAULT = { name: "Gothenburg", sub: "Västra Götaland, Sweden", lat: 57.71, lon: 11.97 };
   var KEY = "ellenial-weather-place", RECENT_KEY = "ellenial-weather-recent";
-  var LANG = ((navigator.language || "en").slice(0, 2).toLowerCase().match(/^[a-z]{2}$/) || ["en"])[0];
+  var tx = window.tx; // every text goes through tx(); the Swedish is in sv.js
+  // Place names in the page's language. An English page still uses the phone's own language, except Swedish.
+  var phoneLang = ((navigator.language || "en").slice(0, 2).toLowerCase().match(/^[a-z]{2}$/) || ["en"])[0];
+  var LANG = window.EllenialLang.lang === "sv" ? "sv" : phoneLang === "sv" ? "en" : phoneLang;
 
   function read(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
@@ -53,8 +56,8 @@
 
   function showName() {
     if (!button) return;
-    button.querySelector(".place-name").textContent = current.name;
-    button.setAttribute("aria-label", "Place: " + current.name + ". Change place");
+    button.querySelector(".place-name").textContent = tx(current.name); // only "Gothenburg" and "Your location" have a Swedish form
+    button.setAttribute("aria-label", tx("Place: {name}. Change place", { name: tx(current.name) }));
   }
 
   function setStatus(text) { status.textContent = text || ""; status.hidden = !text; }
@@ -65,8 +68,8 @@
       var li = el("li");
       var b = el("button", "place-option");
       b.type = "button";
-      b.appendChild(el("span", "place-option-name", p.name));
-      if (p.sub) b.appendChild(el("span", "place-option-sub", p.sub));
+      b.appendChild(el("span", "place-option-name", tx(p.name)));
+      if (p.sub) b.appendChild(el("span", "place-option-sub", tx(p.sub)));
       if (p.lat === current.lat && p.lon === current.lon) b.setAttribute("aria-current", "true");
       b.addEventListener("click", function () { choose(p); });
       li.appendChild(b);
@@ -87,12 +90,12 @@
       .then(function (data) {
         if (mine !== seq) return; // a newer search has started
         showList(data.places || []);
-        setStatus(data.places && data.places.length ? "" : "No places called “" + q + "”.");
+        setStatus(data.places && data.places.length ? "" : tx("No places called “{name}”.", { name: q }));
       })
       .catch(function () {
         if (mine !== seq) return;
         list.textContent = "";
-        setStatus("Place search couldn't be reached. Try again in a little while.");
+        setStatus(tx("Place search couldn't be reached. Try again in a little while."));
       });
   }
 
@@ -104,9 +107,9 @@
   }
 
   function useLocation() {
-    if (!navigator.geolocation) { setStatus("This browser can't share its location."); return; }
+    if (!navigator.geolocation) { setStatus(tx("This browser can't share its location.")); return; }
     geoBtn.disabled = true;
-    setStatus("Finding you…");
+    setStatus(tx("Finding you…"));
     navigator.geolocation.getCurrentPosition(function (pos) {
       geoBtn.disabled = false;
       // Rounded to about 1 km before it goes anywhere.
@@ -118,8 +121,8 @@
     }, function (err) {
       geoBtn.disabled = false;
       setStatus(err && err.code === 1
-        ? "Location is turned off for this page. Search by name instead."
-        : "Your location couldn't be found. Search by name instead.");
+        ? tx("Location is turned off for this page. Search by name instead.")
+        : tx("Your location couldn't be found. Search by name instead."));
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
   }
 
@@ -152,22 +155,22 @@
     panel = el("div", "place-panel");
     panel.id = "place-panel";
     panel.hidden = true;
-    var label = el("label", "sr-only", "Location");
+    var label = el("label", "sr-only", tx("Location"));
     label.htmlFor = "place-input";
     input = el("input", "place-input");
     input.id = "place-input";
     input.type = "search";
-    input.placeholder = "Location";
+    input.placeholder = tx("Location");
     input.autocomplete = "off";
     input.setAttribute("enterkeyhint", "search");
     input.setAttribute("spellcheck", "false");
-    geoBtn = el("button", "place-geo", "Use my location");
+    geoBtn = el("button", "place-geo", tx("Use my location"));
     geoBtn.type = "button";
     status = el("p", "place-status");
     status.setAttribute("role", "status");
     status.hidden = true;
     list = el("ul", "place-list");
-    list.setAttribute("aria-label", "Places");
+    list.setAttribute("aria-label", tx("Places"));
 
     panel.appendChild(label);
     panel.appendChild(input);

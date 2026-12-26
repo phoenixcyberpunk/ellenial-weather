@@ -425,3 +425,6 @@ table.change td:last-child { font-weight: 700; }
 @media (min-width: 900px) {
   .ell-foot { display: grid; grid-template-columns: 1.2fr 1fr; column-gap: 40px; align-items: start; }
 }
+
+/* Hidden for the moment it takes to swap the words to Swedish (ellenial-lang.js), so English never flashes. */
+.lang-wait body { visibility: hidden; }

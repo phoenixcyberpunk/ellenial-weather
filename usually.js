@@ -6,8 +6,9 @@
 (function () {
   "use strict";
 
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var tx = window.tx; // every text goes through tx(); the Swedish is in sv.js
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(function (m) { return tx(m); });
+  var MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map(function (m) { return tx(m + "#month"); });
   var LETTER = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
   var LEAP_STARTS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 
@@ -24,6 +25,7 @@
   function slotOf(d) { return LEAP_STARTS[d.getMonth()] + d.getDate() - 1; }
   function fmt(md) { return md ? md.day + " " + MON[md.month - 1] : null; }
   function deg(v) { return Math.round(v) + "°"; }
+  function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function signed(v, unit) { return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v) + unit; }
   function clearAfter(card, keep) {
     // Remove everything after the first `keep` children (the heading and its intro line).
@@ -35,12 +37,12 @@
     var groups = [];
     parts.forEach(function (p) {
       if (!p.src) return;
-      var name = p.src.kind === "station" ? "measured at " + p.src.name : "from the ERA5 weather model";
+      var name = p.src.kind === "station" ? tx("measured at {station}", { station: p.src.name }) : tx("from the ERA5 weather model");
       var g = groups.filter(function (x) { return x.name === name; })[0];
       if (g) g.what.push(p.what); else groups.push({ name: name, what: [p.what] });
     });
     var text = groups.map(function (g) {
-      var w = g.what.length > 1 ? g.what.slice(0, -1).join(", ") + " and " + g.what[g.what.length - 1] : g.what[0];
+      var w = g.what.length > 1 ? g.what.slice(0, -1).join(", ") + tx(" and ") + g.what[g.what.length - 1] : g.what[0];
       return w.charAt(0).toUpperCase() + w.slice(1) + " " + g.name;
     }).join(". ");
     return text + (years ? ", " + years + "." : ".");
@@ -60,14 +62,14 @@
   function renderWeek(h) {
     var u = usualDays(h.days, slotOf(today) - 3 + 366, 7);
     if (!u) return;
-    $("u-week-title").textContent = "Usually around " + today.getDate() + " " + MON[today.getMonth()];
+    $("u-week-title").textContent = tx("Usually around {date}", { date: today.getDate() + " " + MON[today.getMonth()] });
     $("u-temp").textContent = deg(u.hi) + " / " + deg(u.lo);
-    $("u-rain").textContent = Math.round(u.rain * 7) + " of 7";
-    $("u-sun").textContent = u.sun < 1 ? "under 1 h" : Math.round(u.sun) + " h";
+    $("u-rain").textContent = tx("{n} of 7", { n: Math.round(u.rain * 7) });
+    $("u-sun").textContent = u.sun < 1 ? tx("under 1 h") : Math.round(u.sun) + " h";
     $("u-week-note").textContent = sourceLine([
-      { what: "temperatures", src: h.sources.temps },
-      { what: "rain", src: h.sources.rain },
-      { what: "sunshine", src: h.sources.sun }
+      { what: tx("temperatures"), src: h.sources.temps },
+      { what: tx("rain#source"), src: h.sources.rain },
+      { what: tx("sunshine"), src: h.sources.sun }
     ], h.years.from && h.years.to ? h.years.from + "–" + h.years.to : null);
   }
 
@@ -80,10 +82,10 @@
     var range = start.getMonth() === end.getMonth()
       ? start.getDate() + "–" + end.getDate() + " " + MON[end.getMonth()]
       : start.getDate() + " " + MON[start.getMonth()] + " – " + end.getDate() + " " + MON[end.getMonth()];
-    $("normals-title").textContent = "Usually " + range;
+    $("normals-title").textContent = tx("Usually {dates}", { dates: range });
     $("n-temp").textContent = deg(u.hi) + " / " + deg(u.lo);
-    $("n-rain").textContent = Math.round(u.rain * 7) + " of 7";
-    $("n-sun").textContent = u.sun < 1 ? "under 1 h" : Math.round(u.sun) + " h";
+    $("n-rain").textContent = tx("{n} of 7", { n: Math.round(u.rain * 7) });
+    $("n-sun").textContent = u.sun < 1 ? tx("under 1 h") : Math.round(u.sun) + " h";
     $("normals-stats").hidden = false;
   }
 
@@ -108,16 +110,22 @@
       cell.appendChild(el("span", "strip-label", LETTER[m - 1]));
       wrap.appendChild(cell);
     });
-    wrap.setAttribute("aria-label", on.length ? "Frost nights are possible from " + on[0] + " to " + on[on.length - 1] + "." : "No frost months.");
+    wrap.setAttribute("aria-label", on.length ? tx("Frost nights are possible from {from} to {to}.", { from: on[0], to: on[on.length - 1] }) : tx("No frost months."));
     return wrap;
+  }
+
+  // "winters 1991/92 to 2025/26", or "winters 1991–2026" south of the equator
+  function winters(f) {
+    if (f.startMonth === 1) return tx("winters {from}–{to}", { from: f.from, to: f.to });
+    return tx("winters {from} to {to}", { from: f.from + "/" + String(f.from + 1).slice(2), to: (f.to - 1) + "/" + String(f.to).slice(2) });
   }
 
   function renderFrost(h) {
     var card = $("u-frost"), f = h.frost;
     clearAfter(card, 1);
-    if (!f) { card.appendChild(el("p", "section-text muted", "Not enough years of data here for frost odds.")); return; }
+    if (!f) { card.appendChild(el("p", "section-text muted", tx("Not enough years of data here for frost odds."))); return; }
     if (f.noFrostSeasons === f.seasons) {
-      card.appendChild(el("p", "section-text", "No frost nights in the last " + f.seasons + " winters."));
+      card.appendChild(el("p", "section-text", tx("No frost nights in the last {n} winters.", { n: f.seasons })));
       return;
     }
     card.appendChild(frostStrip(f));
@@ -125,29 +133,30 @@
     if (!f.firstAutumn.typical || !f.lastSpring.typical) {
       // Frost in fewer than half the winters: there's no "usual" date, only how often.
       var some = el("div", "fact");
-      some.appendChild(el("p", "fact-head", "Frost in " + (f.seasons - f.noFrostSeasons) + " of the last " + f.seasons + " winters"));
+      some.appendChild(el("p", "fact-head", tx("Frost in {n} of the last {all} winters", { n: f.seasons - f.noFrostSeasons, all: f.seasons })));
       card.appendChild(some);
-      card.appendChild(el("p", "section-text", "About " + f.nightsPerYear + " frost nights a winter."));
-      card.appendChild(el("p", "caveat", "Ground frost can come earlier."));
-      card.appendChild(el("p", "source-note", sourceLine([{ what: "nights", src: h.sources.temps }], (f.startMonth === 1 ? "winters " + f.from + "–" + f.to : "winters " + f.from + "/" + String(f.from + 1).slice(2) + " to " + (f.to - 1) + "/" + String(f.to).slice(2)))));
+      card.appendChild(el("p", "section-text", tx("About {n} frost nights a winter.", { n: f.nightsPerYear })));
+      card.appendChild(el("p", "caveat", tx("Ground frost can come earlier.")));
+      card.appendChild(el("p", "source-note", sourceLine([{ what: tx("nights"), src: h.sources.temps }], winters(f))));
       return;
     }
     var autumn = el("div", "fact");
-    autumn.appendChild(el("p", "fact-head", "First frost in autumn: usually around " + fmt(f.firstAutumn.typical)));
+    autumn.appendChild(el("p", "fact-head", tx("First frost in autumn: usually around {date}", { date: fmt(f.firstAutumn.typical) })));
     var a = [];
-    if (f.firstAutumn.early) a.push("by " + fmt(f.firstAutumn.early) + " in 3 of 10 years");
-    a.push(f.firstAutumn.late ? "by " + fmt(f.firstAutumn.late) + " in 7 of 10" : "in fewer than 7 of 10 years at all");
+    if (f.firstAutumn.early) a.push(tx("by {date} in 3 of 10 years", { date: fmt(f.firstAutumn.early) }));
+    a.push(f.firstAutumn.late ? tx("by {date} in 7 of 10", { date: fmt(f.firstAutumn.late) }) : tx("in fewer than 7 of 10 years at all"));
     autumn.appendChild(el("p", "fact-sub", a.join(", ") + "."));
     card.appendChild(autumn);
 
     var spring = el("div", "fact");
-    spring.appendChild(el("p", "fact-head", "Last frost in spring: usually around " + fmt(f.lastSpring.typical)));
+    spring.appendChild(el("p", "fact-head", tx("Last frost in spring: usually around {date}", { date: fmt(f.lastSpring.typical) })));
     card.appendChild(spring);
 
-    card.appendChild(el("p", "section-text", "About " + f.nightsPerYear + " frost nights a winter" +
-      (f.noFrostSeasons ? "; " + f.noFrostSeasons + " of the last " + f.seasons + " winters had none." : ".")));
-    card.appendChild(el("p", "caveat", "Ground frost can come earlier."));
-    card.appendChild(el("p", "source-note", sourceLine([{ what: "nights", src: h.sources.temps }], (f.startMonth === 1 ? "winters " + f.from + "–" + f.to : "winters " + f.from + "/" + String(f.from + 1).slice(2) + " to " + (f.to - 1) + "/" + String(f.to).slice(2)))));
+    card.appendChild(el("p", "section-text", f.noFrostSeasons
+      ? tx("About {n} frost nights a winter; {none} of the last {all} winters had none.", { n: f.nightsPerYear, none: f.noFrostSeasons, all: f.seasons })
+      : tx("About {n} frost nights a winter.", { n: f.nightsPerYear })));
+    card.appendChild(el("p", "caveat", tx("Ground frost can come earlier.")));
+    card.appendChild(el("p", "source-note", sourceLine([{ what: tx("nights"), src: h.sources.temps }], winters(f))));
   }
 
   // ---- Sunny days: a bar per month, its number written on top ---------------------------
@@ -158,7 +167,7 @@
     var max = Math.max.apply(null, months.map(function (m) { return m.sunnyDays || 0; })) || 1;
     var chart = el("div", "bars");
     chart.setAttribute("role", "img");
-    chart.setAttribute("aria-label", "Sunny days per month: " + months.map(function (m) { return MONTH[m.month - 1] + " " + m.sunnyDays; }).join(", ") + ".");
+    chart.setAttribute("aria-label", tx("Sunny days per month: ") + months.map(function (m) { return MONTH[m.month - 1] + " " + m.sunnyDays; }).join(", ") + ".");
     months.forEach(function (m) {
       var col = el("div", "bar-col" + (m.month === thisMonth ? " now" : ""));
       col.appendChild(el("span", "bar-value", m.sunnyDays === null ? "–" : String(m.sunnyDays)));
@@ -171,15 +180,17 @@
       chart.appendChild(col);
     });
     card.appendChild(chart);
-    card.appendChild(el("p", "uv-legend", "Days with 6 h+ of sun"));
+    card.appendChild(el("p", "uv-legend", tx("Days with 6 h+ of sun")));
     var best = months.slice().sort(function (a, b) { return b.sunnyDays - a.sunnyDays; })[0];
     var cur = months[thisMonth - 1];
-    card.appendChild(el("p", "section-text", MONTH[thisMonth - 1] + " usually has " + cur.sunnyDays + (cur.sunnyDays === 1 ? " sunny day" : " sunny days") + ", about " +
-      cur.hoursPerDay + " h of sun a day. Sunniest: " + MONTH[best.month - 1] + " (" + best.sunnyDays + ")."));
+    card.appendChild(el("p", "section-text", tx(cur.sunnyDays === 1
+      ? "{month} usually has {n} sunny day, about {h} h of sun a day. Sunniest: {best} ({bestN})."
+      : "{month} usually has {n} sunny days, about {h} h of sun a day. Sunniest: {best} ({bestN}).",
+      { month: capital(MONTH[thisMonth - 1]), n: cur.sunnyDays, h: cur.hoursPerDay, best: MONTH[best.month - 1], bestN: best.sunnyDays })));
     if (h.sources.sun.kind === "model") {
-      card.appendChild(el("p", "caveat", "No sunshine station near here; the model reads sunnier than real."));
+      card.appendChild(el("p", "caveat", tx("No sunshine station near here; the model reads sunnier than real.")));
     }
-    card.appendChild(el("p", "source-note", sourceLine([{ what: "sunshine", src: h.sources.sun }], h.sun.from + "–" + h.sun.to)));
+    card.appendChild(el("p", "source-note", sourceLine([{ what: tx("sunshine"), src: h.sources.sun }], h.sun.from + "–" + h.sun.to)));
   }
 
   // ---- UV: typical daily max per month ---------------------------------------------------
@@ -187,12 +198,12 @@
     var card = $("u-uv"), uv = h.uv;
     clearAfter(card, 1);
     if (!uv) {
-      card.appendChild(el("p", "caveat", "UV history couldn't be reached right now."));
+      card.appendChild(el("p", "caveat", tx("UV history couldn't be reached right now.")));
       return;
     }
     var row = el("div", "uv-row");
     row.setAttribute("role", "img");
-    row.setAttribute("aria-label", "Typical highest UV of the day: " + uv.months.map(function (m) { return MONTH[m.month - 1] + " " + m.typical; }).join(", ") + ".");
+    row.setAttribute("aria-label", tx("Typical highest UV of the day: ") + uv.months.map(function (m) { return MONTH[m.month - 1] + " " + m.typical; }).join(", ") + ".");
     uv.months.forEach(function (m) {
       var care = m.care !== undefined ? m.care : m.typical !== null && m.typical >= 3;
       var cell = el("div", "uv-cell" + (care ? " care" : "") + (m.month === thisMonth ? " now" : ""));
@@ -201,24 +212,23 @@
       row.appendChild(cell);
     });
     card.appendChild(row);
-    card.appendChild(el("p", "uv-legend", "Outlined: UV 3 or more on a typical day"));
+    card.appendChild(el("p", "uv-legend", tx("Outlined: UV 3 or more on a typical day")));
     if (uv.careFrom) {
-      card.appendChild(el("p", "section-text", "From " + MONTH[uv.careFrom - 1] + " to " + MONTH[uv.careTo - 1] +
-        ": UV 3+"));
+      card.appendChild(el("p", "section-text", tx("From {from} to {to}: UV 3+", { from: MONTH[uv.careFrom - 1], to: MONTH[uv.careTo - 1] })));
     } else {
-      card.appendChild(el("p", "section-text", "Below UV 3 all year"));
+      card.appendChild(el("p", "section-text", tx("Below UV 3 all year")));
     }
     var since = new Date(uv.from + "T12:00:00");
-    card.appendChild(el("p", "caveat", "UV records since " + MONTH[since.getMonth()] + " " + since.getFullYear()));
+    card.appendChild(el("p", "caveat", tx("UV records since {month}", { month: MONTH[since.getMonth()] + " " + since.getFullYear() })));
   }
 
   // ---- How it's changing ----------------------------------------------------------------
   function renderChange(h) {
     var card = $("u-change"), c = h.changing;
     clearAfter(card, 1);
-    if (!c) { card.appendChild(el("p", "section-text muted", "Not enough years of data here to compare yet.")); return; }
-    var head = c.warmer > 0 ? signed(c.warmer, "°") + " warmer than in the 1990s, on average over the year."
-      : c.warmer < 0 ? signed(c.warmer, "°") + " colder than in the 1990s, on average." : "About the same average temperature as in the 1990s.";
+    if (!c) { card.appendChild(el("p", "section-text muted", tx("Not enough years of data here to compare yet."))); return; }
+    var head = c.warmer > 0 ? tx("{n} warmer than in the 1990s, on average over the year.", { n: signed(c.warmer, "°") })
+      : c.warmer < 0 ? tx("{n} colder than in the 1990s, on average.", { n: signed(c.warmer, "°") }) : tx("About the same average temperature as in the 1990s.");
     card.appendChild(el("p", "change-head", head));
 
     var t = el("table", "change");
@@ -226,7 +236,7 @@
     hr.appendChild(el("th", "", ""));
     hr.appendChild(el("th", "", c.then.from + "–" + String(c.then.to).slice(2)));
     hr.appendChild(el("th", "", c.now.from + "–" + String(c.now.to).slice(2)));
-    hr.firstChild.setAttribute("aria-label", "Measure");
+    hr.firstChild.setAttribute("aria-label", tx("Measure"));
     thead.appendChild(hr); t.appendChild(thead);
     var tb = el("tbody");
     function row(label, a, b, unit) {
@@ -237,23 +247,25 @@
       tr.appendChild(el("td", "", b + unit));
       tb.appendChild(tr);
     }
-    row("Average temperature", c.then.meanTemp, c.now.meanTemp, "°");
-    row("Frost nights a year", c.then.frostNights, c.now.frostNights, "");
-    row("Summer days (25°+) a year", c.then.summerDays, c.now.summerDays, "");
-    row("Rainy days a year", c.then.rainyDays, c.now.rainyDays, "");
+    row(tx("Average temperature"), c.then.meanTemp, c.now.meanTemp, "°");
+    row(tx("Frost nights a year"), c.then.frostNights, c.now.frostNights, "");
+    row(tx("Summer days (25°+) a year"), c.then.summerDays, c.now.summerDays, "");
+    row(tx("Rainy days a year"), c.then.rainyDays, c.now.rainyDays, "");
     t.appendChild(tb);
     card.appendChild(t);
     if (c.firstFrostLaterDays) {
       var d = c.firstFrostLaterDays;
-      card.appendChild(el("p", "section-text", "The first autumn frost now comes about " + Math.abs(d) + " days " + (d > 0 ? "later" : "earlier") + " than in the 1990s."));
+      card.appendChild(el("p", "section-text", tx(d > 0
+        ? "The first autumn frost now comes about {n} days later than in the 1990s."
+        : "The first autumn frost now comes about {n} days earlier than in the 1990s.", { n: Math.abs(d) })));
     }
-    var parts = [{ what: "temperatures", src: h.sources.temps }];
-    if (c.then.rainyDays !== null && c.now.rainyDays !== null) parts.push({ what: "rain", src: h.sources.rain });
+    var parts = [{ what: tx("temperatures"), src: h.sources.temps }];
+    if (c.then.rainyDays !== null && c.now.rainyDays !== null) parts.push({ what: tx("rain#source"), src: h.sources.rain });
     var thin = [c.then, c.now].filter(function (x) { return x.years < 10; })
-      .map(function (x) { return " " + x.from + "–" + String(x.to).slice(2) + " has " + x.years + " full years of 10 (the station has gaps)."; }).join("");
+      .map(function (x) { return " " + tx("{period} has {n} full years of 10 (the station has gaps).", { period: x.from + "–" + String(x.to).slice(2), n: x.years }); }).join("");
     card.appendChild(el("p", "source-note", (c.from === "station"
       ? sourceLine(parts, null)
-      : "From the ERA5 weather model, which has no gaps or station moves over these years.") + thin));
+      : tx("From the ERA5 weather model, which has no gaps or station moves over these years.")) + thin));
   }
 
   function render(h) {
@@ -265,7 +277,7 @@
   }
 
   function fail() {
-    var msg = "The weather history couldn't be reached. Try again in a little while.";
+    var msg = tx("The weather history couldn't be reached. Try again in a little while.");
     if (window.EllenialOops) window.EllenialOops($("usually-loading"), msg);
     else $("usually-loading").textContent = msg;
   }
@@ -282,7 +294,7 @@
       .catch(function () {
         if (mine !== loadSeq) return;
         // A place nobody has looked at yet can take a while the first time; try once more.
-        if (!retried) { retried = true; loadingText($("usually-loading"), "Still going through the years…"); load(); return; }
+        if (!retried) { retried = true; loadingText($("usually-loading"), tx("Still going through the years…")); load(); return; }
         fail();
       });
   }
@@ -293,7 +305,7 @@
   function loadUv(lat, lon) {
     var mine = ++uvSeq, card = $("u-uv");
     clearAfter(card, 1);
-    card.appendChild(el("p", "loading", "Gathering UV records…"));
+    card.appendChild(el("p", "loading", tx("Gathering UV records…")));
     fetch("/api/uv?lat=" + lat + "&lon=" + lon)
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { if (mine === uvSeq) renderUv({ uv: d.uv }); })
@@ -319,12 +331,12 @@
   window.EllenialPlace.onChange(function () {
     retried = false;
     var loading = $("usually-loading");
-    loadingText(loading, "Going through 35 years of weather…");
+    loadingText(loading, tx("Going through 35 years of weather…"));
     loading.hidden = false;
     ["u-frost", "u-sun-card", "u-change"].forEach(function (id) { clearAfter($(id), 1); });
     ["u-temp", "u-rain", "u-sun"].forEach(function (id) { $(id).textContent = "–"; });
     $("u-week-note").textContent = "";
-    $("normals-title").textContent = "After the forecasts end";
+    $("normals-title").textContent = tx("After the forecasts end");
     $("normals-stats").hidden = true;
     load();
   });

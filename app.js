@@ -4,9 +4,12 @@
 (function () {
   "use strict";
 
-  var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  var FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  window.EllenialLang.page(); // the words in index.html, in the chosen language
+  var tx = window.tx;         // every text goes through tx(); the Swedish is in sv.js
+
+  var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(function (d) { return tx(d); });
+  var FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(function (d) { return tx(d); });
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(function (m) { return tx(m); });
   
   // ---- Tabs -------------------------------------------------------------
   var tabs = {
@@ -42,14 +45,15 @@
     });
   });
 
-  // The shared Ellenial ☰ (ellenial-settings.js, 8–15 Dec 2026): Settings with the theme. Weather is English
-  // only for now, so there's no language row yet.
+  // The shared Ellenial ☰ (ellenial-settings.js, 8–15 Dec 2026): Settings with the
+  // language (ellenial-lang.js) and the theme.
   var menuSlot = document.getElementById("menu-slot");
   if (menuSlot && window.EllenialSettings) {
-    menuSlot.replaceWith(window.EllenialSettings.button({ label: "Settings", onclick: function () {
+    menuSlot.replaceWith(window.EllenialSettings.button({ label: tx("Settings"), onclick: function () {
       window.EllenialSettings.open({
-        title: "Settings", done: "Done", close: "Close", saved: "Saved on this phone only.", lang: null,
-        theme: { label: "Theme", hint: "Auto follows your phone.", labels: { auto: "Auto", light: "Light", dark: "Dark" } }
+        title: tx("Settings"), done: tx("Done"), close: tx("Close"), saved: tx("Saved on this phone only."),
+        lang: { label: tx("Language"), hint: tx("Auto follows your phone."), get: window.EllenialLang.get, set: window.EllenialLang.set },
+        theme: { label: tx("Theme"), hint: tx("Auto follows your phone."), labels: { auto: tx("Auto"), light: tx("Light"), dark: tx("Dark") } }
       });
     } }));
   }
@@ -132,8 +136,8 @@
   var CALM = { SUN: 1, CLEAR: 1, MIX: 1, CLOUDY: 1 }; // the badge sits on the sun or cloud only, never on rain, snow or thunder
   function isBreezy(word, wind) { return CALM[word] === 1 && wind !== null && wind !== undefined && wind >= BREEZE; }
   function spokenWeather(word, wind, fog) {
-    if (isFoggy(word, fog)) return "foggy, " + (SPOKEN[word] || "changeable") + " above";
-    return (SPOKEN[word] || "changeable") + (isBreezy(word, wind) ? ", breezy" : "");
+    if (isFoggy(word, fog)) return tx("foggy, {weather} above", { weather: tx(SPOKEN[word] || "changeable") });
+    return tx(SPOKEN[word] || "changeable") + (isBreezy(word, wind) ? tx(", breezy") : "");
   }
   function isFoggy(word, fog) { return fog === true && CALM[word] === 1; } // rain, snow and thunder win over fog
   function weatherIcon(word, day, wind, cls, fog) {
@@ -162,7 +166,7 @@
     var hours = items.filter(function (h) { return h.temp !== null && h.temp !== undefined; });
     var scroller = el("div", "hour-scroll");
     scroller.setAttribute("role", "region");
-    scroller.setAttribute("aria-label", label + ", every hour. Scroll sideways.");
+    scroller.setAttribute("aria-label", tx("{day}, every hour. Scroll sideways.", { day: label }));
     scroller.tabIndex = 0;
     if (!hours.length) return scroller;
     var track = el("div", "hour-track");
@@ -170,7 +174,7 @@
 
     var times = el("div", "hour-cols hour-times");
     hours.forEach(function (h) {
-      var t = el("span", "hour-time" + (h.now ? " now" : ""), h.now ? "Now" : h.time);
+      var t = el("span", "hour-time" + (h.now ? " now" : ""), h.now ? tx("Now") : h.time);
       t.setAttribute("aria-hidden", "true");
       times.appendChild(t);
     });
@@ -207,8 +211,9 @@
       var mm = h.mm >= 0.1 ? Math.round(h.mm * 10) / 10 : 0;
       var col = el("div", "hour-col" + (h.now ? " now" : ""));
       col.setAttribute("role", "group");
-      col.setAttribute("aria-label", (h.now ? "Now" : h.time) + ": " + spokenWeather(h.word, h.wind, h.fog) + ", " + Math.round(h.temp) + " degrees, " +
-        mm + " millimetres, wind " + (h.wind === null || h.wind === undefined ? "unknown" : h.wind + " metres per second"));
+      col.setAttribute("aria-label", (h.now ? tx("Now") : h.time) + ": " + spokenWeather(h.word, h.wind, h.fog) + ", " +
+        tx("{n} degrees", { n: Math.round(h.temp) }) + ", " + tx("{n} millimetres", { n: mm }) + ", " + tx("wind") + " " +
+        (h.wind === null || h.wind === undefined ? tx("unknown") : tx("{n} metres per second", { n: h.wind })));
       col.appendChild(weatherIcon(h.word, h.isDay, h.wind, "hour-icon", h.fog));
       var barBox = el("div", "rain-bar-box"); barBox.setAttribute("aria-hidden", "true");
       if (mm > 0) {
@@ -251,7 +256,7 @@
     // Earlier / later buttons for a mouse, which can't swipe sideways. Shown only where the
     // pointer is a mouse or trackpad (CSS), so phones keep the plain swipe.
     var nav = el("div", "hour-nav");
-    [["‹", "Earlier hours", -1], ["›", "Later hours", 1]].forEach(function (b) {
+    [["‹", tx("Earlier hours"), -1], ["›", tx("Later hours"), 1]].forEach(function (b) {
       var btn = el("button", "hour-nav-btn", b[0]);
       btn.type = "button";
       btn.setAttribute("aria-label", b[1]);
@@ -279,7 +284,7 @@
     var panel = el("div", "day-hours");
     var d = parseDate(day.date);
     var name = FULL[(d.getUTCDay() + 6) % 7] + " " + d.getUTCDate();
-    panel.appendChild(el("p", "day-hours-title", name + ", hour by hour"));
+    panel.appendChild(el("p", "day-hours-title", tx("{day}, hour by hour", { day: name })));
     var nowHour = day.today ? placeHour() : -1;
     var items = day.hours.filter(function (h) { return h.temp !== null; }).map(function (h) {
       return { time: pad(h.hour), now: h.hour === nowHour, temp: h.temp, mm: h.mm, wind: h.wind, word: h.word, isDay: h.day, fog: h.fog, hour: h.hour };
@@ -290,9 +295,11 @@
     return panel;
   }
 
+  var SURE = ["", tx("less sure"), tx("fairly sure"), tx("sure")];
+
   function renderWeeks(days, observedAt) {
     weeksEl.textContent = "";
-    ["This week", "Next week", "In two weeks"].forEach(function (title, w) {
+    [tx("This week"), tx("Next week"), tx("In two weeks")].forEach(function (title, w) {
       var week = days.slice(w * 7, w * 7 + 7);
       var open = selected[w] || null;
       var start = parseDate(week[0].date), end = parseDate(week[6].date);
@@ -341,9 +348,9 @@
         btn.type = "button";
         btn.disabled = !!d.empty;
         btn.setAttribute("aria-pressed", open === d.date ? "true" : "false");
-        btn.setAttribute("aria-label", FULL[i] + " " + dd.getUTCDate() + (d.empty ? "" : ", show hours"));
+        btn.setAttribute("aria-label", FULL[i] + " " + dd.getUTCDate() + (d.empty ? "" : tx(", show hours")));
         // Today says so in words, not only with the indigo fill (never colour alone).
-        btn.appendChild(el("span", "dow", d.today ? "Today" : DOW[i]));
+        btn.appendChild(el("span", "dow", d.today ? tx("Today") : DOW[i]));
         if (d.today) th.setAttribute("aria-current", "date");
         btn.appendChild(el("span", "date", String(dd.getUTCDate())));
         btn.addEventListener("click", function () {
@@ -385,7 +392,7 @@
         week.forEach(function (d, i) {
           var cls = classes[i] + (open === d.date ? " picked" : "");
           var td = d.empty ? cell("–", cls) : cell(fn(d), cls);
-          td.setAttribute("aria-label", d.empty ? label + ": no forecast yet" : label + ": " + spoken(d));
+          td.setAttribute("aria-label", d.empty ? label + ": " + tx("no forecast yet") : label + ": " + spoken(d));
           // Tapping anywhere in a day's column opens it too, not just its date (Ellen's phone test:
           // her taps landed on the numbers). The date button stays the keyboard/screen-reader control.
           if (!d.empty) {
@@ -397,41 +404,41 @@
         });
         tbody.appendChild(tr);
       }
-      row("Weather", function (d) { return weatherIcon(d.word, true, d.wind, "week-icon", d.fog); },
+      row(tx("Weather"), function (d) { return weatherIcon(d.word, true, d.wind, "week-icon", d.fog); },
         function (d) { return spokenWeather(d.word, d.wind, d.fog); }, null, null);
-      row("Temperature", function (d) {
+      row(tx("Temperature"), function (d) {
         var f = document.createDocumentFragment();
         f.appendChild(el("span", "week-hi", Math.round(d.hi) + "°"));
         f.appendChild(el("span", "week-lo", Math.round(d.lo) + "°"));
         return f;
-      }, function (d) { return "high " + Math.round(d.hi) + ", low " + Math.round(d.lo) + " degrees"; },
-        "change", "Warmest (top) and coldest (bottom), °C");
-      row("Rain", function (d) {
+      }, function (d) { return tx("high {hi}, low {lo} degrees", { hi: Math.round(d.hi), lo: Math.round(d.lo) }); },
+        "change", tx("Warmest (top) and coldest (bottom), °C"));
+      row(tx("Rain"), function (d) {
         if (d.mm === null || d.mm === undefined) return "–";
         var s = el("span", d.mm >= 1 ? "wet" : "", String(d.mm >= 0.1 ? (d.mm >= 10 ? Math.round(d.mm) : d.mm) : 0));
         return s;
-      }, function (d) { return d.mm === null || d.mm === undefined ? "unknown" : (d.mm >= 0.1 ? d.mm : 0) + " millimetres"; },
-        "rain", "Rain, mm (bold from 1 mm)");
-      row("Wind", function (d) { return d.wind === null ? "–" : String(d.wind); },
-        function (d) { return d.wind === null ? "unknown" : d.wind + " metres per second"; }, "wind", "Wind, m/s");
+      }, function (d) { return d.mm === null || d.mm === undefined ? tx("unknown") : tx("{n} millimetres", { n: d.mm >= 0.1 ? d.mm : 0 }); },
+        "rain", tx("Rain, mm (bold from 1 mm)"));
+      row(tx("Wind"), function (d) { return d.wind === null ? "–" : String(d.wind); },
+        function (d) { return d.wind === null ? tx("unknown") : tx("{n} metres per second", { n: d.wind }); }, "wind", tx("Wind, m/s"));
       // Highest UV of the day. Ringed from 3, the level where sun care starts (same as the UV card on
       // "What usually happens"). Past days have none: the station doesn't measure UV.
       row("UV", function (d) {
         if (d.uv === null || d.uv === undefined) return "–";
         return el("span", "uvn" + (d.uv >= 3 ? " uv-hi" : ""), String(Math.round(d.uv)));
       }, function (d) {
-        return d.uv === null || d.uv === undefined ? "unknown" : Math.round(d.uv) + (d.uv >= 3 ? ", time for sun care" : "");
-      }, "uv", "Highest UV (ringed from 3)");
-      row("How sure", function (d) {
+        return d.uv === null || d.uv === undefined ? tx("unknown") : Math.round(d.uv) + (d.uv >= 3 ? tx(", time for sun care") : "");
+      }, "uv", tx("Highest UV (ringed from 3)"));
+      row(tx("How sure"), function (d) {
         // Past days get a ✓ (measured), so "past" never rests on the grey alone; the note names the station.
         // A day that's over has nothing to be unsure about: "–", and the note under the card says it was measured.
         if (d.sure === null || d.sure === undefined) return d.past ? "–" : "";
         var s = el("span", "sure");
-        s.setAttribute("aria-label", ["", "less sure", "fairly sure", "sure"][d.sure]);
+        s.setAttribute("aria-label", SURE[d.sure]);
         s.appendChild(el("span", "sure-on", "●".repeat(d.sure)));
         s.appendChild(el("span", "sure-off", "○".repeat(3 - d.sure))); // hollow, not just paler
         return s;
-      }, function (d) { return d.sure ? ["", "less sure", "fairly sure", "sure"][d.sure] : "measured"; }, null, "how sure");
+      }, function (d) { return d.sure ? SURE[d.sure] : tx("measured"); }, null, tx("how sure"));
       table.appendChild(tbody);
       card.appendChild(table);
 
@@ -502,11 +509,11 @@
   var WORDS = { THUNDER: "Thundery", DRIZZLE: "Drizzly", SLEET: "Sleety", SUN: "Sunny", CLEAR: "Clear", MIX: "Partly cloudy", CLOUDY: "Grey", RAIN: "Wet", SNOW: "Snowy", WIND: "Windy" };
 
   function feel(temp) {
-    if (temp <= 0) return "frosty";
-    if (temp <= 5) return "cold";
-    if (temp <= 12) return "mild";
-    if (temp <= 20) return "pleasant";
-    return "warm";
+    if (temp <= 0) return tx("frosty");
+    if (temp <= 5) return tx("cold");
+    if (temp <= 12) return tx("mild");
+    if (temp <= 20) return tx("pleasant");
+    return tx("warm");
   }
 
   function deg(x) { return Math.round(x) + "°"; }
@@ -517,18 +524,19 @@
     var rainy = windowHours.filter(isRainy);
     if (!rainy.length) {
       var maybe = windowHours.some(function (h) { return h.rainShare !== null && h.rainShare >= 0.3; });
-      return maybe ? "probably dry, a small chance of a shower" : "dry";
+      return maybe ? tx("probably dry, a small chance of a shower") : tx("dry");
     }
     var most = Math.max.apply(null, rainy.map(function (h) { return h.mm; }));
-    var strength = most < 1 ? "light" : most < 4 ? "moderate" : "heavy";
+    var strength = most < 1 ? tx("light") : most < 4 ? tx("moderate") : tx("heavy");
     var first = rainy[0];
     if (first.t === windowHours[0].t) {
       // Raining now: say until when the first wet spell lasts.
       var end = first.t;
       for (var i = 0; i < windowHours.length && isRainy(windowHours[i]); i++) end = windowHours[i].t + HOUR;
-      return i >= windowHours.length ? strength + ", on and off all day" : strength + " now, until about " + clock(end).hh + ":00";
+      return i >= windowHours.length ? tx("{strength}, on and off all day", { strength: strength })
+        : tx("{strength} now, until about {time}", { strength: strength, time: clock(end).hh + ":00" });
     }
-    return strength + ", likely from " + clock(first.t).hh + ":00";
+    return tx("{strength}, likely from {time}", { strength: strength, time: clock(first.t).hh + ":00" });
   }
 
   function render(data) {
@@ -546,7 +554,7 @@
     nowCard.temp.textContent = deg(now.temp);
     nowCard.chip.textContent = "";
     nowCard.chip.appendChild(weatherIcon(now.word, now.day, now.wind, "now-icon", now.fog));
-    nowCard.line.textContent = (isFoggy(now.word, now.fog) ? "Foggy" : (WORDS[now.word] || "Changeable") + (isBreezy(now.word, now.wind) ? ", breezy" : "")) + " and " + feel(now.temp) +
+    nowCard.line.textContent = (isFoggy(now.word, now.fog) ? tx("Foggy") : tx(WORDS[now.word] || "Changeable") + (isBreezy(now.word, now.wind) ? tx(", breezy") : "")) + tx(" and ") + feel(now.temp) +
       (now.wind !== null ? " · " + now.wind + "\u00a0m/s" : "");
 
     var todayHours = hours.filter(function (h) { return clock(h.t).day === local.day; });
@@ -554,9 +562,9 @@
     var temps = todayDay ? [todayDay.hi, todayDay.lo] : todayHours.map(function (h) { return h.temp; });
     var ahead = todayHours.filter(function (h) { return h.t >= slot; });
     var sure = ahead.length ? ahead.reduce(function (a, h) { return a + h.sure; }, 0) / ahead.length : now.sure;
-    var agree = sure >= 2.5 ? "forecasts agree" : sure >= 1.5 ? "forecasts mostly agree" : "forecasts differ";
+    var agree = sure >= 2.5 ? tx("forecasts agree") : sure >= 1.5 ? tx("forecasts mostly agree") : tx("forecasts differ");
     nowCard.sub.textContent = temps.length
-      ? "High " + deg(Math.max.apply(null, temps)) + " · low " + deg(Math.min.apply(null, temps)) + " · " + agree
+      ? tx("High {hi} · low {lo}", { hi: deg(Math.max.apply(null, temps)), lo: deg(Math.min.apply(null, temps)) }) + " · " + agree
       : agree;
 
     // Today hour by hour: every hour of today and on through the next 24, opening at now.
@@ -570,7 +578,7 @@
         day: DOW[(cd.getUTCDay() + 6) % 7] + " " + cd.getUTCDate() + " " + MONTHS[cd.getUTCMonth()] };
     });
     hoursEl.textContent = "";
-    hoursEl.appendChild(hourChart(items, "Today", Math.max(0, nowIdx - 1)));
+    hoursEl.appendChild(hourChart(items, tx("Today"), Math.max(0, nowIdx - 1)));
 
     // Rain line: rest of today, or tonight once it's evening.
     var evening = local.hour >= 18;
@@ -578,9 +586,9 @@
       if (h.t < slot) return false;
       return evening ? h.t < slot + 12 * HOUR : clock(h.t).day === local.day;
     });
-    var when = evening ? "tonight" : "today";
+    var when = evening ? "tonight" : "today"; // stays English here: it picks the right line in sv.js
     rainLabel.innerHTML = "<b></b> ";
-    rainLabel.querySelector("b").textContent = "Rain " + when + ":";
+    rainLabel.querySelector("b").textContent = tx("Rain " + when + ":");
     rainLabel.appendChild(document.createTextNode(" " + rainSummary(windowHours, clock)));
     rainToggle.disabled = false;
 
@@ -600,13 +608,13 @@
       if (wet) seeing++;
       var dot = document.createElement("span");
       dot.className = "rain-dot" + (wet ? " on" : "");
-      dot.title = s.name + (wet ? ": rain, about " + Math.round(total * 10) / 10 + " mm" : ": dry");
+      dot.title = s.name + (wet ? tx(": rain, about {mm} mm", { mm: Math.round(total * 10) / 10 }) : tx(": dry"));
       dotsEl.appendChild(dot);
     });
     var totalMm = windowHours.reduce(function (a, h) { return a + (h.mm || 0); }, 0);
     document.getElementById("rain-text").textContent = seeing
-      ? seeing + " of " + counted + " forecasts see rain " + when + ", about " + (Math.round(totalMm * 2) / 2 || 0.5) + " mm in total."
-      : "None of the " + counted + " forecasts see rain " + when + ".";
+      ? tx("{n} of {all} forecasts see rain " + when + ", about {mm} mm in total.", { n: seeing, all: counted, mm: Math.round(totalMm * 2) / 2 || 0.5 })
+      : tx("None of the {all} forecasts see rain " + when + ".", { all: counted });
 
     document.getElementById("loading").hidden = true;
     observedSlow = !!data.observedSlow;
@@ -626,8 +634,8 @@
 
   function fail() {
     nowCard.temp.textContent = ""; // "–°" next to the cloud only looked broken
-    nowCard.line.textContent = "The forecasts couldn't be reached";
-    nowCard.sub.textContent = "Try again in a little while.";
+    nowCard.line.textContent = tx("The forecasts couldn't be reached");
+    nowCard.sub.textContent = tx("Try again in a little while.");
     nowCard.chip.textContent = "";
     var sad = el("img", "now-icon"); sad.src = "icons/w/oops.png"; sad.alt = "";
     nowCard.chip.appendChild(sad);
@@ -658,11 +666,11 @@
       art.appendChild(sun); art.appendChild(cloud);
       loading.appendChild(art); loading.appendChild(el("span", "load-text"));
     }
-    loading.querySelector(".load-text").textContent = "Fetching six forecasts…";
+    loading.querySelector(".load-text").textContent = tx("Fetching six forecasts…");
     loading.hidden = false;
     nowCard.temp.textContent = "–°";
-    nowCard.line.textContent = "Fetching the forecasts…";
-    nowCard.sub.textContent = "High – · low –";
+    nowCard.line.textContent = tx("Fetching the forecasts…");
+    nowCard.sub.textContent = tx("High {hi} · low {lo}", { hi: "–", lo: "–" });
     hoursEl.textContent = "";
     rainToggle.disabled = true;
     renderWeeks(placeholderDays(), null);

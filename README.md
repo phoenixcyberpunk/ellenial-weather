@@ -55,6 +55,10 @@ Tests: `node --test`.
 5. Place search
 6. Friends test, then decide on release
 
+## Swedish and English
+
+The code is written in English and every text goes through `tx('…')`. The Swedish is in `sv.js`, one line per text: to change a Swedish text, change it there. A text that's missing shows in English, and `node --test` says which ones are missing. The choice sits in ☰ Settings (Auto / Svenska / English, Auto follows the phone, saved on the phone only); `ellenial-lang.js` does the work and is the same file in Lunch and Weather. Test with `?lang=sv` or `?lang=en`.
+
 ## Look
 
 The Ellenial brand (final, 1 Nov 2026): the shared Ellenial palette in light and dark (Peach, Card, Lavender, Periwinkle, Indigo, Night, Muted, Line), Fraunces for headings and DM Sans for text.
