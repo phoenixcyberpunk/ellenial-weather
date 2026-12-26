@@ -520,7 +520,7 @@
   function mmText(x) { return x === null || x === undefined ? "– mm" : (x >= 0.1 ? x : 0) + " mm"; }
   function isRainy(h) { return h.mm !== null && h.rainShare !== null && h.rainShare >= 0.5 && h.mm >= 0.1; }
 
-  function rainSummary(windowHours, clock) {
+  function rainSummary(windowHours, clock, tonight) {
     var rainy = windowHours.filter(isRainy);
     if (!rainy.length) {
       var maybe = windowHours.some(function (h) { return h.rainShare !== null && h.rainShare >= 0.3; });
@@ -533,7 +533,7 @@
       // Raining now: say until when the first wet spell lasts.
       var end = first.t;
       for (var i = 0; i < windowHours.length && isRainy(windowHours[i]); i++) end = windowHours[i].t + HOUR;
-      return i >= windowHours.length ? tx("{strength}, on and off all day", { strength: strength })
+      return i >= windowHours.length ? (tonight ? tx("{strength}, on and off all night", { strength: strength }) : tx("{strength}, on and off all day", { strength: strength }))
         : tx("{strength} now, until about {time}", { strength: strength, time: clock(end).hh + ":00" });
     }
     return tx("{strength}, likely from {time}", { strength: strength, time: clock(first.t).hh + ":00" });
@@ -589,7 +589,7 @@
     var when = evening ? "tonight" : "today"; // stays English here: it picks the right line in sv.js
     rainLabel.innerHTML = "<b></b> ";
     rainLabel.querySelector("b").textContent = tx("Rain " + when + ":");
-    rainLabel.appendChild(document.createTextNode(" " + rainSummary(windowHours, clock)));
+    rainLabel.appendChild(document.createTextNode(" " + rainSummary(windowHours, clock, evening)));
     rainToggle.disabled = false;
 
     // One dot per forecast: filled when that forecast sees rain in the window.

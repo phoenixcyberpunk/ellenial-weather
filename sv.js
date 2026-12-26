@@ -83,6 +83,7 @@ window.ELLENIAL_SV = {
   'probably dry, a small chance of a shower': 'troligen uppehåll, liten risk för en skur',
   'light': 'lätt', 'moderate': 'måttligt', 'heavy': 'kraftigt',
   '{strength}, on and off all day': '{strength}, av och till hela dagen',
+  '{strength}, on and off all night': '{strength}, av och till hela natten',
   '{strength} now, until about {time}': '{strength} nu, till ungefär {time}',
   '{strength}, likely from {time}': '{strength}, troligen från {time}',
   ': rain, about {mm} mm': ': regn, ungefär {mm} mm',
